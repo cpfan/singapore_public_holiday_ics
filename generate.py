@@ -10,6 +10,7 @@ import sys
 from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
@@ -60,6 +61,14 @@ def normalise_records(records: list[dict]) -> list[tuple[date, str]]:
         seen.add((day, name))
         result.append((day, name))
     return sorted(result, key=lambda record: (record[0], record[1]))
+
+
+def rolling_window(records: list[tuple[date, str]], current_year: int) -> list[tuple[date, str]]:
+    """Keep the previous, current and next Singapore calendar years."""
+    selected = [(day, name) for day, name in records if current_year - 1 <= day.year <= current_year + 1]
+    if not any(day.year == current_year for day, _ in selected):
+        raise ValueError("Source dataset has no holidays for the current year")
+    return selected
 
 
 def escape_text(value: str) -> str:
@@ -123,8 +132,10 @@ def render_calendar(records: list[tuple[date, str]], timestamp: str) -> str:
 def main() -> int:
     try:
         records = normalise_records(fetch_records())
+        current_year = datetime.now(ZoneInfo("Asia/Singapore")).year
+        records = rolling_window(records, current_year)
         digest = source_digest(records)
-        if OUTPUT.exists() and f"X-SOURCE-DATA-SHA256:{digest}" in OUTPUT.read_text(encoding="utf-8"):
+        if OUTPUT.exists() and f"X-SOURCE-DATA-SHA256:{digest}" in re.sub(r"\n[ \t]", "", OUTPUT.read_text(encoding="utf-8")):
             print(f"No change ({len(records)} holidays); calendar not rewritten")
             return 0
         timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")

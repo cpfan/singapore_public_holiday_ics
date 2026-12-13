@@ -6,6 +6,19 @@ import generate
 
 
 class CalendarTests(unittest.TestCase):
+    def test_rolling_window_advances_at_new_year(self):
+        records = [(date(year, 1, 1), "New Year's Day") for year in range(2024, 2029)]
+        self.assertEqual([day.year for day, _ in generate.rolling_window(records, 2026)], [2025, 2026, 2027])
+        self.assertEqual([day.year for day, _ in generate.rolling_window(records, 2027)], [2026, 2027, 2028])
+
+    def test_rolling_window_does_not_predict_unpublished_holidays(self):
+        records = [(date(2026, 1, 1), "New Year's Day"), (date(2027, 1, 1), "New Year's Day")]
+        self.assertEqual(generate.rolling_window(records, 2027), records)
+
+    def test_rolling_window_rejects_missing_current_year(self):
+        with self.assertRaises(ValueError):
+            generate.rolling_window([(date(2026, 1, 1), "New Year's Day")], 2027)
+
     def test_rejects_incomplete_data(self):
         with self.assertRaises(ValueError):
             generate.normalise_records([{"date": "2027-03-10", "holiday": "Hari Raya Puasa"}])
