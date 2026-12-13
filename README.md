@@ -58,3 +58,7 @@ In **Settings → Actions → General → Workflow permissions**, allow **Read a
 - Source code in this repository is licensed under the [MIT License](LICENSE).
 
 This is an independent project, not an official government calendar service. Always refer to MOM for authoritative announcements, particularly when holiday dates are subject to revision.
+
+---
+
+*Created with the help of OpenAI Codex.*
