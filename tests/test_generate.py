@@ -6,6 +6,17 @@ import generate
 
 
 class CalendarTests(unittest.TestCase):
+    def test_in_lieu_display_preserves_source_identity(self):
+        import hashlib
+        records = [(date(2026, 8, 10), "National Day (Observed)"), (date(2026, 12, 25), "Christmas Day")]
+        calendar = generate.render_calendar(records, "20261213T000000Z")
+        self.assertIn("SUMMARY:National Day (In Lieu)", calendar)
+        self.assertIn("SUMMARY:Christmas Day", calendar)
+        self.assertNotIn("SUMMARY:National Day (Observed)", calendar)
+        uid = hashlib.sha256(b"2026:National Day (Observed):1").hexdigest()[:24]
+        self.assertIn("UID:" + uid + "@sg-public-holidays.cpfan.github.io", calendar)
+        self.assertEqual(records[0][1], "National Day (Observed)")
+
     def test_rolling_window_advances_at_new_year(self):
         records = [(date(year, 1, 1), "New Year's Day") for year in range(2024, 2029)]
         self.assertEqual([day.year for day, _ in generate.rolling_window(records, 2026)], [2025, 2026, 2027])

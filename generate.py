@@ -71,6 +71,11 @@ def rolling_window(records: list[tuple[date, str]], current_year: int) -> list[t
     return selected
 
 
+def display_name(name: str) -> str:
+    """Use local terminology without changing the source name or event UID."""
+    return name.removesuffix(" (Observed)") + " (In Lieu)" if name.endswith(" (Observed)") else name
+
+
 def escape_text(value: str) -> str:
     return value.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace("\r\n", "\n").replace("\n", "\\n")
 
@@ -119,7 +124,7 @@ def render_calendar(records: list[tuple[date, str]], timestamp: str) -> str:
             f"DTSTAMP:{timestamp}",
             f"DTSTART;VALUE=DATE:{day:%Y%m%d}",
             f"DTEND;VALUE=DATE:{day + timedelta(days=1):%Y%m%d}",
-            "SUMMARY:" + escape_text(name),
+            "SUMMARY:" + escape_text(display_name(name)),
             "DESCRIPTION:" + escape_text(f"Source: Ministry of Manpower (MOM) via {DATASET_URL}"),
             "STATUS:CONFIRMED",
             "TRANSP:TRANSPARENT",
@@ -135,7 +140,13 @@ def main() -> int:
         current_year = datetime.now(ZoneInfo("Asia/Singapore")).year
         records = rolling_window(records, current_year)
         digest = source_digest(records)
-        if OUTPUT.exists() and f"X-SOURCE-DATA-SHA256:{digest}" in re.sub(r"\n[ \t]", "", OUTPUT.read_text(encoding="utf-8")):
+        if OUTPUT.exists():
+            existing = re.sub(r"\n[ \t]", "", OUTPUT.read_text(encoding="utf-8"))
+        else:
+            existing = ""
+        expected_summaries = ["SUMMARY:" + escape_text(display_name(name)) for _, name in records]
+        existing_summaries = [line for line in existing.splitlines() if line.startswith("SUMMARY:")]
+        if f"X-SOURCE-DATA-SHA256:{digest}" in existing and existing_summaries == expected_summaries:
             print(f"No change ({len(records)} holidays); calendar not rewritten")
             return 0
         timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
