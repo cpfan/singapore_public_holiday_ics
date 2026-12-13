@@ -24,13 +24,17 @@ The subscription uses a rolling three-calendar-year window based on Singapore ti
 
 For example, in 2026 the feed includes 2025–2027. On 1 January 2027, the window advances to 2026–2028. Future holidays appear only once published in the official MOM dataset; no dates are predicted. Older events are removed from the feed as the window advances, and subscribed calendar clients may remove them on their next refresh.
 
+## Holiday naming
+
+Holiday names and dates follow the official MOM dataset, except that the suffix `(Observed)` is displayed as `(In Lieu)` to reflect common Singapore terminology. This is a display-only change; the source records, dates and event identifiers are unchanged.
+
 ## How it works
 
 - A GitHub Actions workflow runs daily at **06:00 SGT (22:00 UTC)** and can also be started manually.
 - The Python generator makes **one request** to the public [data.gov.sg datastore search API](https://guide.data.gov.sg/developer-guide/dataset-apis/search-and-filter-within-dataset), using `limit=10000`.
 - It checks that the full consolidated dataset is returned, validates dates and names, filters to the rolling window, and creates RFC 5545 all-day calendar events.
 - Event IDs are independent of dates so clients can update an event if a holiday moves.
-- The ICS file is committed only when the published holiday records change, including when the rolling window advances. On API or validation errors, the previous file is preserved and the workflow fails visibly.
+- The ICS file is committed only when the published holiday records or display labels change, including when the rolling window advances. On API or validation errors, the previous file is preserved and the workflow fails visibly.
 
 There is no database, API key, paid hosting or third-party Python dependency. A one-request-per-day approach assumes the dataset continues to fit within 10,000 rows; if the API ever reports more rows than returned, the workflow fails rather than publishing a partial calendar.
 
